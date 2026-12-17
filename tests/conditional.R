@@ -83,6 +83,7 @@ part[, 1] <- NA
 y <- rbind(long, part, long)
 groups <- rep(1:2, c(nrow(long) + nrow(part), nrow(long)))
 enumerate(LPCM(y, mpoints = 2, groupvec = groups))
+enumerate(RM(y > 0))
 enumerate(LLTM(y > 0, mpoints = 2, groupvec = groups))
 rating <- as.matrix(expand.grid(rep(list(0:2), 4)))
 rating <- rbind(rating, rating, rating[1:12, ])

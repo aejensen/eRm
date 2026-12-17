@@ -225,7 +225,7 @@ b318d7bfff0ba1eccadc86d34e1f0c5f *src/geodist.c
 c44d6148a344eb9e3deb558f5d453d8c *src/geodist.h
 9b984480f498385777a562d208a59fdc *src/registerDynamicSymbol.c
 d2d40ac8a1ab80b0240cae284ace67d8 *src/score_normalizers.c
-e45af2787b9fe0c5b90263a5a29ccda0 *tests/conditional.R
+274180eb4335167a4b51b75955f72cc4 *tests/conditional.R
 1cba739e47f34df1d13f32c6f4c4fef1 *tests/design.R
 891bf96321cdf06c03268e94a4254ecb *tests/gof.R
 23e987d0f953462e2759b164a5857a69 *tests/intervals.R
