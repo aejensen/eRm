@@ -14,9 +14,9 @@ sim.locdep(persons, items, it.cor = 0.25, seed = NULL,
 \arguments{
   \item{persons}{Either a vector of person parameters or an integer indicating the number of persons (see details).}
   \item{items}{Either a vector of item parameters or an integer indicating the number of items (see details).}
-  \item{it.cor}{Either a single correlation value between 0 and 1 or a positive semi-definite VC matrix.}
-  \item{seed}{A seed for the random number generated can be set.}
-  \item{cutpoint}{Either \code{"randomized"} for a randomized tranformation of the model probability matrix into the model 0-1 matrix or an integer value between 0 and 1 (see details).}
+  \item{it.cor}{A common dependence coefficient or an item-by-item matrix of coefficients.}
+  \item{seed}{A seed set once before drawing parameters and responses.}
+  \item{cutpoint}{Either \code{"randomized"} for a randomized tranformation of the model probability matrix into the model 0-1 matrix or a numeric value between 0 and 1 (see details).}
 }
 
 \details{If \code{persons} or \code{items} is an integer value, the corresponding parameter vector
@@ -25,9 +25,12 @@ probabilities into a 0-1 data matrix. A randomized assingment implies that for e
 additional random number is drawn. If the model probability is larger than this value,
 the person gets 1 on this particular item, if smaller, 0 is assigned. Alternatively, a numeric probability cutpoint can be assigned and the 0-1 scoring is carried out according to the same rule.
 
-The argument \code{it.cor} reflects the pair-wise inter-item correlation. If this should be constant
-across the items, a single value between 0 (i.e. Rasch model) and 1 (strong violation) can be specified.
-Alternatively, a symmetric VC-matrix of dimension number of items can be defined.
+Items are paired in column order. For an even-numbered item \eqn{j},
+the response to item \eqn{j-1} contributes \eqn{x_{j-1}\delta} to the
+log odds, as in the package vignette. For a matrix, the coefficient is
+\code{it.cor[j, j-1]}. A zero coefficient gives the Rasch model.
+The coefficient is on the logit scale and the resulting marginal correlation
+depends on the item difficulties and person distribution.
 
 }
 

@@ -16,8 +16,8 @@ sim.xdim(persons, items, Sigma, weightmat, seed = NULL,
   \item{items}{Either a vector of item parameters or an integer indicating the number of items (see details).}
   \item{Sigma}{A positive-definite symmetric matrix specifying the covariance matrix of the variables.}
   \item{weightmat}{Matrix for item-weights for each dimension (columns).}
-  \item{seed}{A seed for the random number generated can be set.}
-  \item{cutpoint}{Either \code{"randomized"} for a randomized tranformation of the model probability matrix into the model 0-1 matrix or an integer value between 0 and 1 (see details).}
+  \item{seed}{A seed set once before drawing parameters and responses.}
+  \item{cutpoint}{Either \code{"randomized"} for a randomized tranformation of the model probability matrix into the model 0-1 matrix or a numeric value between 0 and 1 (see details).}
 }
 
 \details{If \code{persons} is specified as matrix, \code{Sigma} is ignored. If \code{items} is
