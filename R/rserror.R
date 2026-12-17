@@ -10,14 +10,14 @@ function(err)
       r<-c(1,r)
       rev(r)
     }
-    errortxt<-c("\tn < 0 or n > 4096\n",
-                "\tk < 0 or k > 256\n",
-                "\tn_eff < 0 or n_eff > 8191\n",
-                "\tburn_in < 0\n",
-                "\tstep <= 0\n",
+    errortxt<-c("\tn must be between 1 and 4096\n",
+                "\tk must be between 1 and 128\n",
+                "\tn_eff must be an integer between 1 and 8191\n",
+                "\tburn_in must be an integer between 0 and 2147483647\n",
+                "\tstep must be an integer between 1 and 2147483647\n",
                 "\tone or more entries in the input matrix are different from 1 or 0\n",
                 "\tthe input matrix is of Guttman form; the sample space has only one element\n",
-                "\tseed < 0 or seed > 2147483646\n"
+                "\tseed must be an integer between 0 and 2147483646\n"
                 )
 
     if (err == 0) {

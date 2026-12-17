@@ -11,7 +11,7 @@
 rsampler(inpmat, controls = rsctrl())
 }
 \arguments{
-  \item{inpmat}{A binary (data) matrix with \eqn{n}{n} rows and \eqn{k}{k} columns.}
+  \item{inpmat}{A numeric or logical matrix with \eqn{n}{n} rows and \eqn{k}{k} columns, only zeros and ones and no missing values.}
   \item{controls}{An object of class \code{\link{RSctr}}. If not specified, the default parameters as returned by function \code{\link{rsctrl}} are used.}
 }
 \details{

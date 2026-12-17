@@ -7,19 +7,18 @@ function(RSobj,userfunc,...)
       stop(err.text)
     }
 
-    # extracts simulated matrices into three dimensional array sim
-    n_tot  <- RSobj$n_tot
-    n      <- RSobj$n
-    k      <- RSobj$k
-    nwords <- c(trunc((k+31)/32))
+    n <- RSobj$n
+    k <- RSobj$k
+    nwords <- (k + 31L) %/% 32L
+    size <- n * nwords
+    indices <- seq_len(RSobj$n_tot)
+    names(indices) <- as.character(indices)
 
-    # store coded simulated matrices in list with n_eff+1 elements
-    sim<-split(RSobj$outvec,gl(n_tot,n*nwords))
-
-
-    # decode simulated matrices and apply user function
-    #RET<-unlist(lapply(sim,rsunpack,n,k,nwords,userfunc))
-    RET<-lapply(sim,rsunpack,n,k,nwords,userfunc,...)
-    RET
+    # Decode one matrix at a time. Only the callback receives ...,
+    # so arguments named n, k, x, etc. cannot override the decoder.
+    lapply(indices, function(i) {
+        words <- RSobj$outvec[(i - 1L) * size + seq_len(size)]
+        m <- rsunpack(words, n, k, nwords)
+        userfunc(m, ...)
+    })
 }
-
