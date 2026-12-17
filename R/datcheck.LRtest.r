@@ -1,44 +1,52 @@
-datcheck.LRtest <- function(x, X, model)
-{
-#sanity checks for LRtest (internal function of LRtest.R)
-#x...submatrix (splitted with "splitcr" and called within Xlist) 
-#X...original data matrix (from model fit)
+# Choose cut points separately for each set of observed items. Keep row
+# indices throughout so that group membership stays aligned with X.
+split_responses <- function(object, splitcr, label, wald = FALSE) {
+    X <- object$X
+    if (!object$model %in% c("RM", "PCM", "RSM"))
+        stop("Subgroup tests require an RM, PCM or RSM")
+    if (anyNA(splitcr)) stop("Split vector should not contain NAs")
+    if (length(splitcr) == 1L) {
+        r <- rowSums(X, na.rm = TRUE)
+        if (identical(splitcr, "all.r") && !wald) {
+            limit <- drop((!is.na(X)) %*% apply(X, 2L, max, na.rm = TRUE))
+            r[r == 0 | r == limit] <- NA
+            index <- split(seq_len(nrow(X)), r, drop = TRUE)
+            labels <- paste("Raw Score =", names(index))
+        } else {
+            pattern <- apply(is.na(X), 1L, paste0, collapse = "")
+            if (identical(splitcr, "median")) {
+                upper <- r > ave(r, pattern, FUN = median)
+                labels <- c("Raw Scores <= Median", "Raw Scores > Median")
+            } else if (identical(splitcr, "mean")) {
+                upper <- r >= ave(r, pattern, FUN = mean)
+                labels <- c("Raw Scores < Mean", "Raw Scores >= Mean")
+            } else stop("Invalid split criterion")
+            index <- list(low = which(!upper), high = which(upper))
+        }
+    } else {
+        if (length(splitcr) != nrow(X))
+            stop("Mismatch between length of split vector and number of persons!")
+        index <- split(seq_len(nrow(X)), splitcr, drop = TRUE)
+        labels <- paste(label, names(index))
+    }
+    if (length(index) < 2L || any(lengths(index) == 0L))
+        stop("Split must produce at least two nonempty groups")
+    if (wald && length(index) != 2L) stop("Dichotomous person split required!")
 
-exclude <- NULL                                             #vector with items to be excluded
-
-#----check full/0 responses------
-n.NA <- colSums(apply(X,2,is.na))                                   #number of NA's per column
-maxri <- (dim(X)[1]*(apply(X,2,max,na.rm=TRUE)))-n.NA               #maximum item raw scores with NA
-ri <- apply(x,2,sum,na.rm=TRUE)                              #item raw scores
-exclude <- c(exclude,which((ri==maxri) | (ri==0)))  
-
-#----check full(-1) NA's---------
-allna.vec <- apply(x,2,function(y) {
-                         naTF <- is.na(y)
-                         (sum(naTF) >= length(y-1)) 
-                         }) 
-exclude <- c(exclude,which(allna.vec))
-
-#----minimum category = 0--------
-ri.min <- apply(x,2,min,na.rm=TRUE)                                 #if no 0 responses
-exclude <- c(exclude,which(ri.min!=0))
-
-#----RSM-checks for same number of categories--------
-if ((model == "RSM") || (model == "LRSM")) {
-   highcat <- max(X, na.rm=TRUE)                    #highest category in original data
-   highcat.sub <- apply(x,2,max,na.rm=TRUE)             #RSM check for equal number of categories
-   exclude <- c(exclude,which(highcat.sub != highcat))
-}
-
-#---PCM checks for all categories responses---------
-if ((model=="PCM") || (model=="LPCM")) {                         #check if there are missing categories for PCM (for RSM doesn't matter)
-  cat.data <- apply(X,2,function(y) list(unique(na.exclude(y)))) #categories of orginal data
-  cat.sub <- apply(x,2,function(y) list(unique(na.exclude(y))))  #categories of subgroup data
-  catcomp <- mapply(function(y.s,y.d) {
-                      (length(y.s[[1]]) == (length(y.d[[1]])))
-                    },cat.sub,cat.data)
-  exclude <- c(exclude,which(!catcomp))
-}
-
-return(unique(exclude))             #return vector with items to be eliminated
+    # A subgroup must support the same item parameters as the full fit.
+    exclude <- which(vapply(seq_len(ncol(X)), function(j) {
+        values <- unique(X[!is.na(X[, j]), j])
+        if (object$model == "RSM") values <- range(values)
+        any(vapply(index, function(i) !all(values %in% X[i, j]), logical(1)))
+    }, logical(1)))
+    if (length(exclude) >= ncol(X) - 1L)
+        stop("Fewer than two items with appropriate subgroup response patterns")
+    if (length(exclude)) {
+        warning("Excluding items with insufficient response patterns in subgroups: ",
+                paste(colnames(X)[exclude], collapse = " "), call. = FALSE)
+        X <- X[, -exclude, drop = FALSE]
+    }
+    fit <- switch(object$model, RM = RM, PCM = PCM, RSM = RSM)
+    list(data = lapply(index, function(i) X[i, , drop = FALSE]),
+         labels = labels, exclude = exclude, fit = fit)
 }

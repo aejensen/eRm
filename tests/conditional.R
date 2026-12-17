@@ -88,3 +88,12 @@ rating <- as.matrix(expand.grid(rep(list(0:2), 4)))
 rating <- rbind(rating, rating, rating[1:12, ])
 rating[163:174, 2] <- NA
 enumerate(LRSM(rating, mpoints = 2, groupvec = rep(1:2, length.out = nrow(rating))))
+
+# An unconstrained trial step used to leave the representable range of
+# products of category weights for the reference-item parameterization.
+set.seed(2)
+trial <- matrix(sample(0:3, 36000, replace = TRUE, prob = c(4, 3, 2, 1)), ncol = 6)
+reference <- RSM(trial, sum0 = FALSE)
+centered <- RSM(trial, sum0 = TRUE)
+stopifnot(reference$loglik < 0, abs(reference$loglik - centered$loglik) < 1e-7)
+enumerate(reference)

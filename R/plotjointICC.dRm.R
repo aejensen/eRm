@@ -31,7 +31,7 @@ plotjointICC.dRm <- function(
       it.legend <- colnames(object$X)[item.subset]
       object$betapar <- object$betapar[item.subset]
     }
-    object$X <- object$X[,item.subset]                            #pick out items defined in itemvec
+    object$X <- object$X[,item.subset, drop = FALSE]                            #pick out items defined in itemvec
   }
 
   th.ord <- order(theta)

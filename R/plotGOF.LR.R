@@ -83,7 +83,7 @@ plotGOF.LR <- function(
       s2 <- x$selist[[2L]]
       v1 <- s1^2
       v2 <- s2^2
-      suspicious.se <- any(cbind(s1, s2)[beta.subset] > 10)
+      suspicious.se <- any(cbind(s1, s2)[beta.subset, ] > 10)
       if(suspicious.se) warning("Suspicious size of standard error(s).\n  Check model specification, split criterion, data.")
     }
     
@@ -141,8 +141,8 @@ plotGOF.LR <- function(
     
     d      <- (beta1 + beta2)/2
     se.d   <- sqrt(v1 + v2)
-    d      <- sort(d)
     se.d   <- se.d[order(d)]
+    d      <- sort(d)
     upperx <- d - z*se.d/2
     uppery <- d + z*se.d/2
   }
@@ -163,8 +163,8 @@ plotGOF.LR <- function(
     
     d      <- (beta1 + beta2)/2
     se.d   <- sqrt(v1 + v2)
-    d      <- sort(d)
     se.d   <- se.d[order(d)]
+    d      <- sort(d)
     upperx <- d - z*se.d/2
     uppery <- d + z*se.d/2
   }

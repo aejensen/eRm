@@ -6,7 +6,7 @@ function(x, visible = TRUE, sort_by = c("none", "p", "outfit_MSQ", "infit_MSQ", 
 {
   sort_by <- match.arg(sort_by,  c("none", "p", "outfit_MSQ", "infit_MSQ", "outfit_t", "infit_t", "discrim"), several.ok = FALSE)
   
-  pvalues <- 1-pchisq(x$i.fit,x$i.df-1)  
+  pvalues <- pchisq(x$i.fit, x$i.df - 1, lower.tail = FALSE)
   coef.table <- cbind(round(x$i.fit,digits), x$i.df-1, round(pvalues,digits), round(x$i.outfitMSQ, digits), 
                       round(x$i.infitMSQ, digits),round(x$i.outfitZ, digits),round(x$i.infitZ, digits),
                       round(x$i.disc, digits))
