@@ -14,13 +14,12 @@ rostdeviance <- function(object)
   npar.sat <- prod(apply(X, 2, max) + 1) - 1  #number of possible response patterns - 1
 #------------end saturated model--------------------
 
-  rv <- rowSums(X, na.rm = TRUE)                          #person raw scores
-  lmml <- sum(table(rv)*log(table(rv)/N))+object$loglik.cml   #MML likelihood
-  npar.mml <- dim(object$W)[2]        #+ length(table(rv)) ... not sure about that
-  
+  scores <- score_distribution(object)
+  lmml <- scores$loglik + object$loglik.cml
+  npar.mml <- ncol(object$W) + scores$npar
   dev <- -2*(lmml - lsat)             #deviance
   df.chi <- npar.sat - npar.mml
-  p.value <- 1-pchisq(dev,df.chi)
+  p.value <- if (df.chi > 0) pchisq(dev, df.chi, lower.tail = FALSE) else NA_real_
   result <- list(value = dev, df = df.chi, p.value = p.value)
   return(result)
 }

@@ -29,7 +29,8 @@ gofIRT.ppar <- function(object, groups.hl = 10, cutpoint = 0.5)
   pred.X <- predict(object, cutpoint = cutpoint)        #predicted data matrix
   observed <- as.vector(object$X.ex)
   predicted <- as.vector(pred.X)
-  confmat <- table(predicted, observed)
+  confmat <- table(predicted = factor(predicted, levels = 0:1),
+                   observed = factor(observed, levels = 0:1))
   accuracy <- sum(diag(confmat))/sum(confmat)
   sens <- as.vector((confmat[2,2])/(colSums(confmat)[2]))
   spez <- as.vector((confmat[1,1])/(colSums(confmat)[1]))
@@ -42,9 +43,13 @@ gofIRT.ppar <- function(object, groups.hl = 10, cutpoint = 0.5)
   spezvec <- 1-(roc.res@x.values[[1]])         #vector of specificities (different cuts)
   sensvec <- roc.res@y.values[[1]]             #vector of sensitivities (different cuts)
   cutvec <- roc.res@alpha.values[[1]]          #vector with thresholds
-  sscmat <- cbind(cutvec, sensvec - spezvec)[order(abs(sensvec-spezvec), decreasing = FALSE),]
-  thresh.opt <- mean(sscmat[1:2,1])
-   
+  # ROC uses >=, whereas predict.ppar uses >. The next lower observed
+  # probability gives the same partition, including at a tied cutoff.
+  thresholds <- c(cutvec[-1L], 0)
+  gap <- abs(sensvec - spezvec)
+  if (min(probvec) == 0) gap[length(gap)] <- Inf
+  thresh.opt <- thresholds[which.min(gap)]
+
   auc.all <- performance(rocpr.res, "auc")                      #area under ROC
   auc.res <- auc.all@y.values[[1]]
   gini <- (2*auc.res)-1

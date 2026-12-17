@@ -16,7 +16,11 @@ unconditional (joint), marginal, and conditional log-likelihood}
 \details{
 The joint log-likelihood is established by summation of the logarithms of the estimated
 solving probabilities. The marginal log-likelihood can be computed directly from the
-conditional log-likelihood (see vignette for details).
+conditional log-likelihood. The marginal criterion fits an empirical score
+distribution for each pattern of observed items. Its parameter count includes
+one free probability per possible score other than the reference score in
+each pattern. The joint criterion uses the number of distinct estimated
+abilities within each pattern.
 }
 
 \value{
