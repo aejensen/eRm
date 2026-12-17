@@ -14,7 +14,7 @@ plot.ppar <- function(x, xlab = "Person Raw Scores", ylab = "Person Parameters (
 
   X <- x$X
   if(length(x$pers.ex) > 0L){
-    X <- X[-x$pers.ex, ]
+    X <- x$X.ex
     #gmemb <- x$gmemb[-x$pers.ex]
   }
   gmemb <- x$gmemb
@@ -34,7 +34,7 @@ plot.ppar <- function(x, xlab = "Person Raw Scores", ylab = "Person Parameters (
       unique(cbind( rowSums(X.list[[i]], na.rm = TRUE),
                     x$thetapar[[i]] )),
       xlim = range(pl[[i]]$x),
-      ylim = range(pl[[i]]$y),
+      ylim = range(pl[[i]]$y, na.rm = TRUE),
       xlab = xlab,
       ylab = ylab,
       main = main.text,

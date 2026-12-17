@@ -8,8 +8,8 @@ function(x,...)
   cat("\n")
   
   if (length(x$pers.ex) > 0) {    
-      X <- x$X[-x$pers.ex,]                                        #list with raw scores
-      sumlist <- by(x$X[-x$pers.ex,],x$gmemb,rowSums,na.rm=TRUE)
+      X <- x$X.ex                                        #list with raw scores
+      sumlist <- by(x$X.ex,x$gmemb,rowSums,na.rm=TRUE)
     } else {
       X <- x$X
       sumlist <- by(x$X,x$gmemb,rowSums,na.rm=TRUE)
@@ -23,7 +23,7 @@ function(x,...)
                            
                            smth <- cbind(sm.u,th.u,se.u)
                            return(smth)
-                         },sumlist,x$thetapar,x$se,SIMPLIFY=FALSE)
+                         },sumlist,x$thetapar,x$se.theta,SIMPLIFY=FALSE)
   } else {                                                          #if spline Interpolation
     coef.list <- mapply(function(sm,pl,se) {
                             se.u <- tapply(se,sm, function(ss) {ss[1]})
@@ -35,7 +35,7 @@ function(x,...)
                             se.all[se.ind[TFvec]] <- se.u              
                             
                             cbind(pl$x,pl$y,se.all)
-                            },sumlist,x$pred.list,x$se,SIMPLIFY=FALSE)
+                            },sumlist,x$pred.list,x$se.theta,SIMPLIFY=FALSE)
   }
   
   if (dim(coef.list[[1]])[2] == 2) {                            #if no standard errors were computed
