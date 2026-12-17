@@ -58,6 +58,8 @@
   \item{...}{additional parameters.}
 }
 \details{
+Scores equal to the mean enter the upper group. Scores equal to the
+median enter the lower group.
 If the data set contains missing values and \code{mean} or \code{median} is specified as split criterion, means or medians are calculated for each missing value subgroup and consequently used for raw score splitting.
 
 When using interactive selection for both labelling of single points (\code{tlab = "identify"} and drawing confidence ellipses at certain points (\code{ia = TRUE}) then first all plotted points are labelled and afterwards all ellipses are generated.

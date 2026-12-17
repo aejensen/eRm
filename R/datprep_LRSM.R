@@ -14,8 +14,8 @@ function(X,W,mpoints,Groups,sum0)
     W <- rating_design(K, hmax, sum0)
     W <- cbind(kronecker(rep(1, mpoints * ngroups), W),
                change_design(mt_vek, mpoints, ngroups))
-  colnames(W) <- NULL
-  rownames(W) <- NULL 
+    colnames(W) <- NULL
+    rownames(W) <- NULL
   }
   
   list(X=X,X01=X01,mt_vek=mt_vek,W=W)

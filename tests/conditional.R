@@ -97,3 +97,10 @@ reference <- RSM(trial, sum0 = FALSE)
 centered <- RSM(trial, sum0 = TRUE)
 stopifnot(reference$loglik < 0, abs(reference$loglik - centered$loglik) < 1e-7)
 enumerate(reference)
+
+# A restricted fit above the unrestricted optimum must not be made
+# plausible by taking the absolute value of the difference.
+bad <- r
+bad$loglik <- p$loglik + 1
+invalid <- suppressWarnings(anova(bad, p)$statistics)
+stopifnot(is.na(invalid$LR[2]), is.na(invalid$p[2]))

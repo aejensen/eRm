@@ -11,7 +11,7 @@ Calculates the information of a test or a scale as the sum of Samejima's (1969) 
 test_info(ermobject, theta=seq(-5,5,0.01))
 }
 \arguments{
-  \item{ermobject}{An object of class \code{'eRm'}.
+  \item{ermobject}{A model with a single set of item parameters, of class \code{'eRm'}.
   } 
   \item{theta}{Supporting or sampling points on the latent trait.
   }

@@ -52,6 +52,11 @@ fitcml <- function(strata, W, st.err, etaStart) {
             }
         }
     }
-    if (st.err) fit$hessian <- information(fit$estimate)
+    if (st.err) {
+        fit$hessian <- information(fit$estimate)
+        tryCatch(chol(fit$hessian), error = function(e)
+            stop("Conditional information is not positive definite. ",
+                 "Check the design and response patterns before computing standard errors."))
+    }
     fit
 }

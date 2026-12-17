@@ -14,7 +14,7 @@ item_info(ermobject, theta = seq(-5, 5, 0.01))
 i_info(hvec, itembeta, theta)
 }
 \arguments{
-  \item{ermobject}{An object of class 'eRm'.
+  \item{ermobject}{A model with a single set of item parameters, of class 'eRm'.
   } 
   \item{theta}{Supporting or sampling points on the latent trait.
   }

@@ -17,6 +17,9 @@ likLR <- function(X, W, mpoints, Groups, model, st.err, sum0, etaStart, group.ma
 
   if (any(!is.finite(etaStart)) || any(!is.finite(Xprep$W)))
       stop("Starting values and design matrix must be finite")
+  # RM, PCM and RSM return eta on the difficulty scale. The internal
+  # linear predictor uses easiness, as do the linear extension models.
+  if (model %in% c("RM", "PCM", "RSM")) etaStart <- -etaStart
   strata <- cmlprep(Xprep$X01, Xprep$mt_vek, mpoints, Groups, group.max)
   parest <- fitcml(strata, Xprep$W, st.err, etaStart)
 

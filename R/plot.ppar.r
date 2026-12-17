@@ -20,15 +20,9 @@ plot.ppar <- function(x, xlab = "Person Raw Scores", ylab = "Person Parameters (
   gmemb <- x$gmemb
   X.list <- split(as.data.frame(X), as.factor(gmemb))
 
-  if(length(pl) > 1L){
-    for(i in seq_along(pl)) main.text <- paste("Person Parameter Plot of Group",i)
-  } else {
-    main.text <- "Plot of the Person Parameters"
-  }
-
-  if(!is.null(main)) main.text <- main
-
   for(i in seq_along(pl)){
+    main.text <- if (!is.null(main)) main else if (length(pl) > 1L)
+      paste("Person Parameter Plot of Group", i) else "Plot of the Person Parameters"
     # plotting without duplicates
     plot(
       unique(cbind( rowSums(X.list[[i]], na.rm = TRUE),

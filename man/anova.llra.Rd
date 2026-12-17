@@ -31,7 +31,7 @@ An object of class \code{"anova"} inheriting from class \code{"data.frame"}.
 \section{Warning:}{
 The comparison between two or more models by \code{anova} will only be valid
 if they are fitted to the same dataset and if the models are nested. The
-function does not check if that is the case. 
+function checks the response matrices. Users must verify nesting.
 }
 \seealso{
 The model fitting function \code{\link{LLRA}}.

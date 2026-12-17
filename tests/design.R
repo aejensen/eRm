@@ -29,3 +29,11 @@ z <- cbind(a[, 1], b[, 1], a[, 2], b[, 2])
 ll <- suppressWarnings(LLRA(z, mpoints = 2))
 separate <- LLRA(a, mpoints = 2)$loglik + suppressWarnings(LLRA(b, mpoints = 2))$loglik
 stopifnot(abs(ll$loglik - separate) < 1e-8)
+
+# Public eta estimates should be valid starting values on the same scale.
+for (model in c("RM", "RSM", "PCM", "LLTM", "LRSM", "LPCM")) {
+    data <- if (model %in% c("RM", "LLTM")) raschdat1[, 1:5] else rsmdat
+    first <- do.call(model, list(data))
+    second <- do.call(model, list(data, etaStart = first$etapar))
+    stopifnot(second$iter <= 1, abs(second$loglik - first$loglik) < 1e-8)
+}
