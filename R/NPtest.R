@@ -1,15 +1,17 @@
 NPtest<-function(obj, n=NULL, method="T1", ...){
 
-   dots<-as.list(substitute(list(...)))[-1]
-   nn<-names(dots)
-   for (i in seq(along=dots)) assign(nn[i],dots[[i]])
-
-   if(!exists("burn_in", inherits = FALSE)) burn_in <- 256
-   if(!("step" %in% nn)) step<-32
-   if(!exists("seed", inherits = FALSE)) seed<-0
+   dots <- list(...)
+   burn_in <- if (is.null(dots[["burn_in"]])) 256 else dots[["burn_in"]]
+   step <- if (is.null(dots[["step"]])) 32 else dots[["step"]]
+   seed <- if (is.null(dots[["seed"]])) 0 else dots[["seed"]]
+   if (!is.character(method) || length(method) != 1L ||
+       !method %in% c("T1", "T1l", "T1m", "Tmd", "T2", "T2m", "T4",
+                      "T10", "T11", "Tpbis", "MLoef", "Q3h", "Q3l"))
+       stop("Invalid NPtest method")
    if(is.null(n)) n <- 500
 
    if(is.matrix(obj) || is.data.frame(obj)){ # input is datamatrix -  RaschSampler object is generated
+      obj <- as.matrix(obj)
       if (!all(obj %in% 0:1)) stop("Data matrix must be binary, NAs not allowed")
       itscor<-colSums(obj) # rh 2011-03-03
       itcol<-(itscor==0|itscor==nrow(obj))
@@ -26,7 +28,7 @@ NPtest<-function(obj, n=NULL, method="T1", ...){
         stop("Input object must be data matrix/data frame or output from RaschSampler")
    }
 
-   if(exists("RSinfo", inherits = FALSE)) if(get("RSinfo")) summary(obj)
+   if (isTRUE(dots[["RSinfo"]])) summary(obj)
 
   switch(method,
     "T1"    = T1(obj, ...),
@@ -76,10 +78,8 @@ Tpbis <- function(rsobj, idxt=NULL, idxs=NULL, ...){ # fixed 2013-08-09
   Tpbis.stat <- function(x){
     rb <- rowSums(x[, idxs, drop = FALSE])     # all raw scores
     t  <- x[, idxt]                            # dichotomous item
-    r  <- tapply(rb, t, sum, simplify = FALSE) # raw scores by item; simplify = FALSE to be on the safe side
-    n1 <- sum(t)                               # n_1 = sum of raw scores with t == 1
-    n0 <- sum(1 - t)                           # n_0 = sum of raw scores with t == 0
-    return(n0 * r[[2L]][1L] - n1*r[[1L]][1L])  # n_0 * sum(r_1) - n_1 * sum(r_0)
+    # The variance of a proper subscale can change across draws.
+    cor(t, rb)
   }
 
   if(is.null(idxs)) stop("No item(s) for subscale  specified (use idxs!)")
@@ -87,7 +87,7 @@ Tpbis <- function(rsobj, idxt=NULL, idxs=NULL, ...){ # fixed 2013-08-09
   li1 <- length(idxt)
   li2 <- length(idxs)
   k   <- rsobj$k
-  if(li1 > 1L ||li2 >= k || (li1 + li2) > k || any(idxt %in% idxs) || any(c(idxt,idxs) > k)){
+  if(li1 != 1L || li2 < 1L || li2 >= k || (li1 + li2) > k || any(idxt %in% idxs) || any(c(idxt,idxs) > k)){
     stop("Subscale and/or test item incorrectly specified.")
   }
 
@@ -282,6 +282,8 @@ T4<-function(rsobj,idx=NULL,group=NULL,alternative="high", ...){
          stop("No group specified (use group!)")
      if(!is.logical(group))     # added rh 2011-03-03
          stop("group must be of type \"logical\" (e.g., group = (age==1) )")
+     if (length(group) != rsobj$n || anyNA(group) || !any(group) || all(group))
+        stop("group must assign every person to one of two nonempty groups")
      if(alternative=="high")
         sign <- 1
      else if(alternative=="low")
@@ -383,36 +385,25 @@ T4<-function(rsobj,idx=NULL,group=NULL,alternative="high", ...){
 #}
 
 T10<-function(rsobj, splitcr="median", ...){
-      calc.groups<-function(x,splitcr){
-        if (length(splitcr) > 1)  {        # numeric vectors converted to factors
-            if (length(splitcr) != nrow(x)) {
-                stop("Mismatch between length of split vector and number of persons!")
-            }
-            splitcr <- as.factor(splitcr)
-            if (length(levels(splitcr))>2) {
-                stop("Split vector defines more than 2 groups (only two allowed)!")
-            }
-            spl.lev <- levels(splitcr)
-            #spl.gr <- paste(spl.nam, spl.lev, sep = " ")  # not necessary for the time being
-            hi <- splitcr==spl.lev[1] # first level is high group
-        } else if (!is.numeric(splitcr)) {
-            spl.nam <- splitcr
-            if (splitcr == "median") {
-                spl.gr <- c("Raw Scores <= Median", "Raw Scores > Median")
-                rv <- rowSums(x)
-                rvsplit <- median(rv)
-                hi <- rv > rvsplit
-            }
-            if (splitcr == "mean") {
-                spl.gr <- c("Raw Scores < Mean", "Raw Scores >= Mean")
-                rv <- rowSums(x)
-                rvsplit <- mean(rv)
-                hi <- rv > rvsplit
-            }
-        }
-        list(hi=hi,spl.nam=spl.nam) # spl.nam is returned due to lex scoping even if not defined here
+      calc.groups <- function(x, splitcr) {
+      if (anyNA(splitcr)) stop("Missing split criterion")
+      if (length(splitcr) > 1L) {
+          if (length(splitcr) != nrow(x)) stop("Supply one group per person")
+          f <- droplevels(as.factor(splitcr))
+          if (nlevels(f) != 2L) stop("Two groups are required")
+          hi <- f == levels(f)[1L]
+      } else {
+          spl.nam <- splitcr
+          r <- rowSums(x)
+          if (identical(splitcr, "median")) hi <- r > median(r)
+          else if (identical(splitcr, "mean")) hi <- r >= mean(r)
+          else stop("Invalid score split")
+          if (all(hi) || !any(hi)) stop("Two nonempty groups are required")
       }
-      T10.stat<-function(x){      # calculates statistic T10 for one matrix
+      list(hi = hi, spl.nam = spl.nam)
+  }
+
+  T10.stat<-function(x){      # calculates statistic T10 for one matrix
         nij.hi<-unlist(lapply(1:k,function(i) lapply(1:k, function(j) sum(x[hi,i]>x[hi,j]))))
         nij.low<-unlist(lapply(1:k,function(i) lapply(1:k, function(j) sum(x[!hi,i]>x[!hi,j]))))
         nji.hi<- unlist(lapply(1:k,function(i) lapply(1:k, function(j) sum(x[hi,i]<x[hi,j]))))
@@ -454,9 +445,9 @@ T11<-function(rsobj, ...){
       res<-rstats(rsobj,T11.stat)                # for each matrix calculate all r_ij's
 
       cormats <- matrix(unlist(res),nrow=k*k)    # k*k x n_tot matrix, each colum contains one corr matrix
-      rho<-apply(cormats[,2:n_tot],1,mean)       # vector of estimated "real" rho_ij's
+      rho<-apply(cormats[, 2:n_tot, drop = FALSE],1,mean)       # vector of estimated "real" rho_ij's
       T11obs<-calc.T11(cormats[,1])              # vector of observed r_ij's
-      prop<-sum(apply(cormats[, 2:n_tot],2,calc.T11)>=T11obs)/n_eff
+      prop<-sum(apply(cormats[, 2:n_tot, drop = FALSE],2,calc.T11)>=T11obs)/n_eff
       result<-list(n_eff=n_eff, prop=prop, T11r=cormats[,1], T11rho=rho)   # T11obj
       class(result)<-"T11obj"
       result
@@ -496,11 +487,10 @@ Q3h<-function(rsobj, ...){
 
 	# 3rd step: Calculate p-values (analogous to T1, T1m and T1l)
 	res<-do.call(cbind, lapply(res,as.vector)) # converts result list to matrix
-    Q3hvec<-apply(res, 1, function(x) sum(x[2:(n_tot)]<x[1])/n_eff)
+    Q3hvec<-apply(res, 1, function(x) sum(x[2:(n_tot)] <= x[1])/n_eff)
     Q3hmat<- matrix(Q3hvec, ncol=k)
     Q3hmat[upper.tri(Q3hmat)] <- NA # For consistency with other nonparametric tests
-    Q3hvec <- as.vector(Q3hmat)
-	  Q3hvec <- Q3hvec[!is.na(Q3hvec)]# For consistency with other nonparametric tests
+    Q3hvec <- Q3hmat[lower.tri(Q3hmat)]
     result<-list(n_eff=n_eff, prop=Q3hvec, Q3hmat=Q3hmat) # Q3hobj
     class(result)<-"Q3hobj"
     return(result)
@@ -539,12 +529,11 @@ Q3l<-function(rsobj, ...){
 
 	# 3rd step: Calculate p-values (analogous to T1, T1m and T1l)
 	res<-do.call(cbind, lapply(res,as.vector)) # converts result list to matrix
-	Q3lvec<-apply(res, 1, function(x) sum(x[2:(n_tot)]<x[1])/n_eff)
+	Q3lvec<-apply(res, 1, function(x) sum(x[2:(n_tot)] <= x[1])/n_eff)
 	Q3lmat<- matrix(Q3lvec, ncol=k)
 	Q3lmat[upper.tri(Q3lmat)] <- NA # For consistency with other nonparametric tests
-	Q3lvec <- as.vector(Q3lmat)
-	Q3lvec <- Q3lvec[!is.na(Q3lvec)]# For consistency with other nonparametric tests
-	result<-list(n_eff=n_eff, prop=Q3lvec, Q3lmat=Q3lmat) # Q3lobj
+	Q3lvec <- Q3lmat[lower.tri(Q3lmat)]
+    result<-list(n_eff=n_eff, prop=Q3lvec, Q3lmat=Q3lmat) # Q3lobj
   class(result)<-"Q3lobj"
   return(result)
 }
