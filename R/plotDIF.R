@@ -34,7 +34,12 @@ plotDIF <- function(object, item.subset=NULL, gamma = 0.95, main=NULL,
   # loops for computing thresholds on LRtest objects
   for(m in 1:M){   # confidences for dichotomous items
     if(object[[m]]$model == "RM"){
-      confidences1[[m]] <- lapply(object[[m]]$fitobj,function(x){-confint(x, level=gamma)})
+      confidences1[[m]] <- lapply(object[[m]]$fitobj, function(x) {
+        # Transform easiness to difficulty and restore lower/upper order.
+        ci <- confint(x, level = gamma)
+        ci[,] <- -ci[, 2:1, drop = FALSE]
+        ci
+      })
     } else {   # confidences for polytomous items
       confidences1[[m]] <- lapply(object[[m]]$fitobj, function(x){confint(thresholds(x),level=gamma)})
     }

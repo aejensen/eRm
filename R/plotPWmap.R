@@ -68,25 +68,11 @@ function(object, pmap=FALSE, imap=TRUE, item.subset="all", person.subset="all",
 
   # person fit
   pfit       <- personfit(pp)
-  pfitZ      <- pfit$p.infitZ
-  if(length(pfit$excl_obs_num) > 0L){                  # mjm 2014-09-17
-    temp_namevec <- pfit$excl_obs_chr                  #
-    for(ex_pers in pfit$excl_obs_num){                 # workaround: add deleted persons and their names
-      pfitZ <- append(pfitZ, NA, ex_pers - 1L)         #
-      names(pfitZ)[ex_pers] <- temp_namevec[ex_pers]   #
-    }                                                  #
-    rm(temp_namevec)                                   #
-  }                                                    #
-  
-  ploc       <- as.matrix(pp$theta.table['Person Parameter'])[,1]
-
-  if(length(pfit$excl_obs_num) > 0L){   # mjm 2014-09-17
-    ploc[pfit$excl_obs_num] <- NA       # set all parameters of excluded obs NA
-  }                                     #
-  
-  pse        <- unlist(pp$se.theta, recursive=FALSE)
-  names(pse) <- sub("^NAgroup[0-9]*\\.","",names(pse))
-  pse        <- pse[names(ploc)]
+  ploc <- coef(pp, extrapolated = FALSE)
+  valid <- !pp$theta.table$Interpolated
+  pse <- pfitZ <- setNames(rep(NA_real_, length(ploc)), names(ploc))
+  pfitZ[valid] <- pfit$p.infitZ
+  pse[valid] <- pp$theta.table[valid, "Std.Error"]
 
   ## We can now do item and person subsetting; the item subsetting is
   ## pretty ugly as there are multiple cases.  (We dare not do it earlier
@@ -187,12 +173,15 @@ function(object, pmap=FALSE, imap=TRUE, item.subset="all", person.subset="all",
   ## since this is likely to only be approximate and indicative anyway, we
   ## are not concerned by this.
   if(pmap && !is.null(personCI)) {
+    if (!is.null(personCI$gamma)) personCI$clevel <- personCI$gamma
     if(is.null(personCI$clevel)) personCI$clevel <- 0.95
     if(is.null(personCI$col))    personCI$col    <- "orange"
     if(is.null(personCI$lty))    personCI$lty    <- "dotted"
     pci <- qnorm((1-personCI$clevel)/2, lower.tail=FALSE)
   }
   if(imap && !is.null(itemCI)) {
+    if (all(is.na(ise))) stop("Item confidence intervals require se = TRUE")
+    if (!is.null(itemCI$gamma)) itemCI$clevel <- itemCI$gamma
     if(is.null(itemCI$clevel)) itemCI$clevel <- 0.95
     if(is.null(itemCI$col))    itemCI$col    <- "red"
     if(is.null(itemCI$lty))    itemCI$lty    <- "dotted"
@@ -214,8 +203,8 @@ function(object, pmap=FALSE, imap=TRUE, item.subset="all", person.subset="all",
     xrange.imap[1] <- min(-2.5,xrange.imap[1])
     xrange.imap[2] <- max(2.5,xrange.imap[2]+1) ## need space for labels
     yrange.imap<-range(iloc,finite=TRUE)
-    yrange.imap[1]<-yrange.imap[1]-ici*max(ise, na.rm=TRUE)
-    yrange.imap[2]<-yrange.imap[2]+ici*max(ise, na.rm=TRUE)
+    yrange.imap[1]<-yrange.imap[1]-ici*max(0, ise, na.rm=TRUE)
+    yrange.imap[2]<-yrange.imap[2]+ici*max(0, ise, na.rm=TRUE)
   }
 
   if (pmap && !imap) {

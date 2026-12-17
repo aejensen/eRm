@@ -36,7 +36,8 @@
   \item{empCI}{Plotting confidence intervals for the the empirical ICCs.
         If \code{empCI=NULL} (the default) no confidence intervals are drawn.
         Otherwise, by specifying \code{empCI} as a list gives `exact' confidence
-        intervals for each point of the empirical ICC.
+        intervals based on observed counts at each raw score, including
+        when a smoother is used for the line.
         The optional elements of this list are \code{gamma}, the confidence level,
         \code{col}, colour, and \code{lty}, line type. If \code{empCI} is specified
         as an empty list,

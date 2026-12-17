@@ -36,7 +36,8 @@
   \item{ylim}{Limits on \eqn{y}{y}-axis.}
   \item{type}{Plotting type (see \code{\link[graphics]{plot}}).}
   \item{pos}{Position of the item label (see \code{\link[graphics]{text}}).}
-  \item{conf}{for plotting confidence ellipses for the item parameters.
+  \item{conf}{for plotting joint confidence ellipses for the two subgroup item
+    parameters using a chi-squared quantile with two degrees of freedom.
     If \code{conf = NULL} (the default) no ellipses are drawn.
     Otherwise, \code{conf} must be specified as a list with optional elements: \code{gamma}, is the confidence level (numeric), \code{col} and \code{lty}, color and linetype (see \code{\link[graphics:par]{par}}), \code{which} (numeric index vector) specifying for which items ellipses are drawn (must be a subset of \code{beta.subset}), and \code{ia}, logical, if the ellipses are to be drawn interactively (cf., \code{tlab = "identify"} above).
     For details about the default behavior, if \code{conf} is specified as a an empty list, see Details and Examples below.

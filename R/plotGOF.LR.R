@@ -77,7 +77,7 @@ plotGOF.LR <- function(
   if(is.list(conf) || is.list(ctrline) || is.list(smooline)){
     if(any(is.na(unlist(x$selist)))) {
       warning('Confidence ellipses or control lines cannot be plotted.\n  LR object without standard errors.\n  Use option "se = TRUE" in LRtest()')
-      conf <- ctrline <- NULL
+      conf <- ctrline <- smooline <- NULL
     } else {
       s1 <- x$selist[[1L]]
       s2 <- x$selist[[2L]]
@@ -121,7 +121,8 @@ plotGOF.LR <- function(
     if(is.null(conf$lty)) conf$lty <- "dotted"
     if(is.null(conf$ia)) conf$ia <- FALSE
     
-    z <- qnorm((1.0-conf$gamma)/2.0, lower.tail = FALSE)
+    # Joint region for two independent subgroup estimates.
+    z <- sqrt(qchisq(conf$gamma, df = 2L))
     
     ci1u <- beta1 + z*s1
     ci1l <- beta1 - z*s1
@@ -132,6 +133,7 @@ plotGOF.LR <- function(
   
   ###   95% control lines (Wright)   #############################################
   ###   COMPUTATIONS   ###########################################################
+  smoothx <- smoothy <- NULL
   if(is.list(ctrline)){
     if(is.null(ctrline$gamma)) ctrline$gamma <- 0.95
     if(is.null(ctrline$col))   ctrline$col <- "blue"
@@ -165,8 +167,8 @@ plotGOF.LR <- function(
     se.d   <- sqrt(v1 + v2)
     se.d   <- se.d[order(d)]
     d      <- sort(d)
-    upperx <- d - z*se.d/2
-    uppery <- d + z*se.d/2
+    smoothx <- d - z*se.d/2
+    smoothy <- d + z*se.d/2
   }
   ################################################################################
   
@@ -179,10 +181,10 @@ plotGOF.LR <- function(
   if(!exists("uppery", inherits = FALSE)) uppery <- NA
   
   if(missing(xlim)){
-    xlim <- range(beta1[beta.subset], ci1l, ci1u, upperx, uppery, na.rm = TRUE)
+    xlim <- range(beta1[beta.subset], ci1l, ci1u, upperx, uppery, smoothx, smoothy, na.rm = TRUE)
   }
   if(missing(ylim)){
-    ylim <- range(beta2[beta.subset], ci2l, ci2u, upperx, uppery, na.rm = TRUE)
+    ylim <- range(beta2[beta.subset], ci2l, ci2u, upperx, uppery, smoothx, smoothy, na.rm = TRUE)
   }
   
   plot.new()
@@ -219,8 +221,8 @@ plotGOF.LR <- function(
   
   # 95% smooth lines (Wright) - plotting
   if(is.list(smooline)){
-    lines(smooth.spline(upperx, uppery, spar = smooline$spar), col = smooline$col, lty = smooline$lty)
-    lines(smooth.spline(uppery, upperx, spar = smooline$spar), col = smooline$col, lty = smooline$lty)
+    lines(smooth.spline(smoothx, smoothy, spar = smooline$spar), col = smooline$col, lty = smooline$lty)
+    lines(smooth.spline(smoothy, smoothx, spar = smooline$spar), col = smooline$col, lty = smooline$lty)
   }
   
   
