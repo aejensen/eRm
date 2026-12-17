@@ -5,7 +5,7 @@ PersonMisfit.ppar <- function (object) {    # takes person.parameter as object
   # extract person fit values   
   pfit <- personfit(object)
   person.misfit.Z <- pfit$p.infitZ
-  person.misfit.Z[order(unlist(person.misfit.Z),decreasing=TRUE)]
+  person.misfit.Z <- person.misfit.Z[is.finite(person.misfit.Z)]
   
   # count total number of persons and proportion of misfitting persons
   total.persons <- length(person.misfit.Z)

@@ -46,7 +46,9 @@ Additional arguments to be passed to and from other methods.
   of discrete time points for a set of
   items. It can incorporate categorical covariate information. If no
   design matrix W is passed as an argument, it is built automatically
-  from scratch.
+  from scratch. The maximum category for each original item is taken
+  across groups and time points. Rows of the design matrix that pad a
+  shorter scale are excluded from its conditional score distribution.
 
   Unless passed by the user, the baseline group is always the one with
   the lowest (alpha-)numerical value for argument \code{groups}. All

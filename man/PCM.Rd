@@ -16,7 +16,7 @@ PCM(X, W, se = TRUE, sum0 = TRUE, etaStart)
   \item{se}{If \code{TRUE}, the standard errors are computed.}
   \item{sum0}{If \code{TRUE}, the parameters are normed to sum-0 by specifying
   an appropriate \code{W}. If \code{FALSE}, the first parameter is restricted to 0.}
-  \item{etaStart}{A vector of starting values for the eta parameters can be specified. If missing, the 0-vector is used.}
+  \item{etaStart}{Starting values on the difficulty scale of the returned \code{etapar}. If missing, the 0-vector is used.}
 }
 \details{
   Through specification in W, the parameters of the categories with 0 responses

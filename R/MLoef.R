@@ -11,6 +11,10 @@ MLoef <- function(robj, splitcr="median", etaStart=NULL)
 
   if(any(is.na(robj$X))) stop("Martin-Loef Test with NA currently not available\n")
 
+  if (!robj$model %in% c("RM", "RSM", "PCM"))
+    stop("MLoef requires an RM, RSM or PCM")
+  if (anyNA(splitcr) || (length(splitcr) == 1L && !splitcr %in% c("mean", "median")))
+    stop("Invalid item split")
   wrning <- NULL   # initialize an object for warnings
 
   if(length(splitcr) == 1){   # generate split-vector if "mean" or "median"
@@ -29,6 +33,7 @@ MLoef <- function(robj, splitcr="median", etaStart=NULL)
     numsplit <- splitcr
   }
   sp.groups <- unique(numsplit)
+  if (length(sp.groups) < 2L) stop("Split must produce at least two groups")
   i.groups <- sapply(sp.groups, function(g){ which(numsplit == g) }, simplify=F)
 
   # check if any group countains less than 2 items
@@ -56,23 +61,22 @@ MLoef <- function(robj, splitcr="median", etaStart=NULL)
     }
   }
   
-  ### calculating the numerator and denominator
-  sub.tabs <- as.data.frame(sapply(subModels, function(M){
-                rowSums(M$X, na.rm=T)
-              }))
-  sub.tabs <- table(sub.tabs)
-
-  sub.term <- sub.tabs * (log(sub.tabs) - log(nrow(robj$X)))
-  sub.term <- sum(na.omit(as.numeric(sub.term)))
-
-  sub.max <- lapply(i.groups, function(g){ sum(apply(robj$X[,g], 2, max)) })
-
-  full.tab  <- table(rowSums(robj$X, na.rm=T))
-  full.term <- sum(na.omit(as.numeric( full.tab * (log(full.tab) - log(nrow(robj$X))) )))
-
-  ML.LR <- 2*(sub.term  + sum(unlist(lapply(subModels, `[[`, "loglik")))-full.term - robj$loglik)
-  df <- prod(unlist(sub.max)+1) - (sum(apply(robj$X, 2, max))+1) - length(sp.groups) + 1
-  p.value <- 1 - pchisq(ML.LR, df)
+  # The joint score distribution is a nuisance parameter in the split
+  # model. Tabulate only observed combinations, including ties.
+  score.term <- function(scores) {
+    counts <- as.numeric(table(scores))
+    sum(counts * log(counts / sum(counts)))
+  }
+  sub.scores <- lapply(subModels, function(x) rowSums(x$X))
+  sub.term <- score.term(do.call(paste, sub.scores))
+  full.term <- score.term(rowSums(robj$X))
+  sub.max <- vapply(subModels, function(x) sum(apply(x$X, 2L, max)), numeric(1))
+  ML.LR <- 2 * (sub.term + sum(vapply(subModels, function(x) x$loglik, numeric(1))) -
+                full.term - robj$loglik)
+  # Each subscale of an RSM also estimates its own category parameters.
+  df <- prod(sub.max + 1) - (sum(sub.max) + 1) +
+        sum(vapply(subModels, function(x) x$npar, numeric(1))) - robj$npar
+  p.value <- pchisq(ML.LR, df, lower.tail = FALSE)
 
   result <- list(LR = ML.LR, df = df, p.value = p.value, fullModel = robj, subModels = subModels,
                  Lf = robj$loglik, Ls = lapply(subModels, `[[`, "loglik"), i.groups = i.groups,

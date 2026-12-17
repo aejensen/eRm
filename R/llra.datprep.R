@@ -7,6 +7,9 @@ llra.datprep<-function(X, mpoints, groups, baseline=NULL){
 
    if(missing(groups)) groups <- rep("CG",dim(Xwide)[1])
 
+    if (NROW(groups) != nrow(Xwide) || anyNA(groups))
+        stop("Supply a group for each person")
+
     covs.prep<-function(groups,baseline){
       groups<-as.matrix(groups)
       grstr<-apply(groups,1,paste,collapse=":")

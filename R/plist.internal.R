@@ -1,20 +1,25 @@
-# computes a list of expected probabilities for objects of class Rm
-# with 0th category included!
-plist.internal <- function(object, theta){
+# beta is the log weight for each nonzero category. Include the reference
+# category explicitly, including when a fitted probability rounds to one.
+category_logprob <- function(theta, beta, h = 0:length(beta)) {
+    z <- sweep(outer(theta, h), 2L, c(0, beta), "+")
+    z <- z - apply(z, 1L, max)
+    z - log(rowSums(exp(z)))
+}
 
-  X <- object$X
-  mt_vek <- apply(X, 2L, max, na.rm = TRUE)   # number of categories - 1 for each item
-  mt_ind <- rep(seq_along(mt_vek), mt_vek)
+item_betas <- function(object) {
+    times <- if (is.null(object$mpoints)) 1L else object$mpoints
+    sizes <- item_maxima(object$X, object$model, times)
+    if (length(object$betapar) != sum(sizes))
+        stop("Separate item parameters are needed for each treatment group")
+    unname(split(object$betapar, rep(seq_along(sizes), sizes)))
+}
 
-  #--------compute list matrix of probabilites for fixed theta)
-  p.list <- tapply(object$betapar, mt_ind, function(beta.i){
-              beta.i <- c(0, beta.i)
-              ind.h <- 0:(length(beta.i)-1)
-              theta.h <- tcrossprod(ind.h, theta) # ind.h %*% t(theta) # multiply category with 
-              tb <- exp(theta.h + beta.i)
-              denom <- colSums(tb)
-              pi.mat <- apply(tb, 1L, function(y){ y/denom })
-              return(pi.mat)
-            })
-  return(p.list)
+plist.internal <- function(object, theta) {
+    lapply(item_betas(object), function(b) exp(category_logprob(theta, b)))
+}
+
+category_moments <- function(p, h = 0:(ncol(p) - 1L)) {
+    mu <- drop(p %*% h)
+    centered <- outer(mu, h, "-")
+    list(mean = mu, variance = rowSums(p * centered^2), fourth = rowSums(p * centered^4))
 }

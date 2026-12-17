@@ -23,6 +23,8 @@
 }
 \details{Items are eliminated if they not have the same number of categories in each subgroup.
 To avoid this problem, for RSM and PCM it is considered to use a random or another user-defined split.
+Scores equal to the mean enter the upper group. Scores equal to the
+median enter the lower group.
 If the data set contains missing values and \code{mean} or \code{median} is specified as splitcriterion,
 means or medians are calculated for each missing value subgroup and consequently used for raw score splitting.}
 \value{

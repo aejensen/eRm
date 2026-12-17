@@ -13,13 +13,17 @@ anova.eRm <- function(object, ...){
   models <- models[order(unlist(lapply(models, function(m){ m[["npar"]] })), decreasing = TRUE)]
 
   # extract information
-  calls <- unlist(lapply(models, function(m){ deparse(m[["call"]]) }))
+  calls <- unlist(lapply(models, function(m){ paste(deparse(m[["call"]]), collapse = " ") }))
   LLs   <- unlist(lapply(models, function(m){ m[["loglik"]] }))
   npar  <- unlist(lapply(models, function(m){ m[["npar"]] }))
   dev   <- -2*LLs
-  LR    <- abs(c(NA, LLs[1L] - LLs[-1L]))
+  LR    <- c(NA_real_, dev[-1L] - dev[1L])
   df    <- c(NA, npar[1L] - npar[-1L])
-  p     <- pchisq(LR, df, lower.tail = FALSE)
+  if (any(LR[-1L] < -1e-7))
+      warning("A restricted model has higher likelihood. Check nesting and convergence.")
+  LR[!is.na(LR) & LR < -1e-7] <- NA_real_
+  LR <- pmax(LR, 0)
+  p <- ifelse(df > 0, pchisq(LR, df, lower.tail = FALSE), NA_real_)
 
   return(
     structure(

@@ -15,11 +15,11 @@ thresholds.eRm <- function(object)                # uses matrix approach
   }
   
   betapar    <- object$betapar
-  indmt      <- apply(object$X, 2L, max, na.rm = TRUE)      # number of categories per item
+  indmt      <- item_maxima(object$X, object$model, mpoints)      # number of categories per item
   mt_vek1    <- sequence(indmt[1L:(length(indmt)/mpoints)]) # 1 block of beta-items
   mt_vek     <- rep(mt_vek1, vecrep)
   sq         <- ifelse(mt_vek > 1, -1, 0)
-  d1         <- diag(sq[-1L])
+  d1         <- diag(sq[-1L], nrow = length(sq)-1L)
   k          <- length(betapar)
   d2         <- diag(k)
   d2[-k,-1L] <- d2[-k, -1L] + d1

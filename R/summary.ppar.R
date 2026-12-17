@@ -10,8 +10,8 @@ function(object,...)
   }
   
   if (length(object$pers.ex) > 0) {    
-    X <- object$X[-object$pers.ex,]                                        #list with raw scores
-    sumlist <- by(object$X[-object$pers.ex,],object$gmemb,rowSums,na.rm=TRUE)
+    X <- object$X.ex                                        #list with raw scores
+    sumlist <- by(object$X.ex,object$gmemb,rowSums,na.rm=TRUE)
   } else {
     X <- object$X
     sumlist <- by(object$X,object$gmemb,rowSums,na.rm=TRUE)

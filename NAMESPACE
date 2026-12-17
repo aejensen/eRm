@@ -110,6 +110,8 @@ S3method("print", T2mobj)
 S3method("print", T4obj)
 S3method("print", T10obj)
 S3method("print", T11obj)
+S3method("print", Q3hobj)
+S3method("print", Q3lobj)
 
 S3method(anova, eRm)
 S3method(print, eRm_anova)

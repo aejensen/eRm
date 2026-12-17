@@ -5,12 +5,7 @@ personfit.ppar <- function(object) {
   excl_obs_num <- object$pers.ex                     #mjm 2014-09-07
   excl_obs_chr <- rownames(object$X)[excl_obs_num]   #
                                                      #
-  if(length(excl_obs_num) > 0L){                 # remove obs. to be excluded, but
-    X <- object$X[-excl_obs_num,]                # store information to use in
-  } else {                                           # subsequent functions
-    X <- object$X                                    #
-  }                                                  #
-
+  X <- object$X.ex
   VE <- pifit.internal(object)   # compute expectation and variance term
   Emat <- VE$Emat
   Vmat <- VE$Vmat
@@ -29,16 +24,14 @@ personfit.ppar <- function(object) {
   p.outfitMSQ <- pfit/pdf
 
   qsq.outfitMSQ <- (rowSums(Cmat/Vmat^2, na.rm=TRUE)/pdf^2) - 1/pdf
-  q.outfitMSQ <- sqrt(qsq.outfitMSQ)
 
-  psumVmat<-rowSums(Vmat)
+  psumVmat<-rowSums(Vmat, na.rm = TRUE)
   p.infitMSQ <- rowSums(sq.res*Vmat, na.rm = TRUE)/psumVmat
 
   qsq.infitMSQ <- rowSums(Cmat-Vmat^2, na.rm=TRUE)/psumVmat^2
-  q.infitMSQ <- sqrt(qsq.infitMSQ)
 
-  p.outfitZ <- ((p.outfitMSQ)^(1/3)-1)*(3/q.outfitMSQ)+(q.outfitMSQ/3)
-  p.infitZ <- ((p.infitMSQ)^(1/3)-1)*(3/q.infitMSQ)+(q.infitMSQ/3)
+  p.outfitZ <- fit_z(p.outfitMSQ, qsq.outfitMSQ)
+  p.infitZ <- fit_z(p.infitMSQ, qsq.infitMSQ)
 
   result <- structure(
     list("p.fit"        = pfit,

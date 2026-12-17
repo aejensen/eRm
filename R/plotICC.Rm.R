@@ -21,7 +21,7 @@ plotICC.Rm <- function(
   old_par <- par(mar = c(4,4,3,1)+.25, no.readonly = TRUE)
   on.exit(par(old_par))
   
-  if(item.subset != "all" && length(item.subset) == 1L) ask <- FALSE
+  if(length(item.subset) == 1L && item.subset != "all") ask <- FALSE
 
   X <- object$X
   if(is.null(col)) col <- 1:(max(apply(X, 2L, max, na.rm = TRUE))+1)
@@ -125,9 +125,9 @@ plotICC.Rm <- function(
       if(emp.plot){
          freq.table <- as.matrix(table(rowSums(X), X[,i]))
          rel.freq   <- freq.table[,2]/rowSums(freq.table)
-         #idx        <- as.numeric(rownames(freq.table))
-         idx        <- as.numeric(rownames(freq.table)) - min(rowSums(X))
-         xy         <- cbind(th.est$pred.list[[1]]$y[idx+1], rel.freq)
+         pl <- th.est$pred.list[[1L]]
+         idx <- match(as.numeric(rownames(freq.table)), pl$x)
+         xy <- cbind(pl$y[idx], rel.freq)
 
          if(empICC[[1]]=="loess")  if(!is.null(empICC$smooth)) smooth <- empICC$smooth else smooth <- 0.75
          if(empICC[[1]]=="kernel") if(!is.null(empICC$smooth)) smooth <- empICC$smooth else smooth <- 0.5
@@ -156,11 +156,12 @@ plotICC.Rm <- function(
              c(p.L(x,n, alpha), p.U(x,n, alpha))
            }
 
+           if (!is.null(empCI$gamma)) empCI$clevel <- empCI$gamma
            if(is.null(empCI$clevel)) empCI$clevel <- 0.95
            if(is.null(empCI$col)) empCI$col <- "red"
            if(is.null(empCI$lty)) empCI$lty <- "dotted"
 
-           cyf <- cbind(xy[,2L]*nn, nn)
+           cyf <- cbind(freq.table[, 2L], nn)
            cy  <- apply(cyf, 1L, function(x){ CINT(x[1L], x[2L], empCI$clevel) })
 
            apply(cbind(xy[,1L], t(cy)), 1L, function(x){ segments(x[1L],x[2L],x[1L],x[3L],lty=empCI$lty,col=empCI$col) })

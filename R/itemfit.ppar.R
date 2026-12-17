@@ -3,12 +3,7 @@ function(object)
 # computes Chi-square based itemfit statistics
 # for object of class "ppar" (from person.parameter)
 {
-  if (length(object$pers.ex)==0) {
-    X <- object$X
-  } else {
-    X <- object$X[-object$pers.ex,]
-  }
-
+  X <- object$X.ex
   VE <- pifit.internal(object)                  #compute expectation and variance term
   Emat <- VE$Emat
   Vmat <- VE$Vmat
@@ -23,26 +18,24 @@ function(object)
   i.outfitMSQ <- ifit/idf
 
   qsq.outfitMSQ <- (colSums(Cmat/Vmat^2, na.rm=TRUE)/idf^2) - 1/idf
-  q.outfitMSQ <- sqrt(qsq.outfitMSQ)
 
-  isumVmat<-colSums(Vmat)
+  isumVmat<-colSums(Vmat, na.rm = TRUE)
   i.infitMSQ <- colSums(sq.res*Vmat, na.rm = TRUE)/isumVmat
 
   qsq.infitMSQ <- colSums(Cmat-Vmat^2, na.rm=TRUE)/isumVmat^2
-  q.infitMSQ <- sqrt(qsq.infitMSQ)
 
-  i.outfitZ <- (i.outfitMSQ^(1/3) - 1)*(3/q.outfitMSQ)+(q.outfitMSQ/3) # corr. rh 2011-06-15
-  i.infitZ  <- (i.infitMSQ^(1/3)  - 1)*(3/q.infitMSQ) +(q.infitMSQ/3)  # hint from rainer alexandrowicz
+  i.outfitZ <- fit_z(i.outfitMSQ, qsq.outfitMSQ)
+  i.infitZ <- fit_z(i.infitMSQ, qsq.infitMSQ)
 
   ## estimate part-whole corrected item discriminations according to CTT
   R <- cor(object$X.ex, use = "pairwise.complete.obs")
   if (any(is.na(R))) {
     warning("Corrected item-test correlations cannot be computed due to NA pattern in data.\n")
-    item.disc <- NA
+    item.disc <- rep(NA_real_, ncol(X))
   } else {
     diag(R) <- smc(R)    ## Correct for item overlap by using squared multiple correlation 
     Vtc <- sum(R, na.rm = TRUE)
-    item.disc <- colSums(R, na.rm = TRUE)/sqrt(Vtc)
+    item.disc <- if (isTRUE(Vtc > 0)) colSums(R)/sqrt(Vtc) else rep(NA_real_, ncol(X))
   }
   
   

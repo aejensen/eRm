@@ -8,12 +8,8 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
       !        step: if the matrix #i is an effective matrix, then the next effective matrix is #(i+step)
       !        burn_in: number of burn_in matrices in units of step
       !        n_eff: number of effective matrices, to be written in the output vector
-      ! I/O    seed (integer*4). Seed of the random generator
-      !          if seed <> 0: seed is unaltered and |seed| is used as the seed of the random generator.
-      !          if seed.eq.0: a seed is generated from the system clock, and its value is returned.
-      !          ATTENTION: currently seed.eq.0 is deactivated and only seed<>0 is allowed
-      !                    (see lines 103-113) (rh 2006-10-25)
-      ! output:outputvec (integer*4 vector): n_eff binary matrices, stored bitwise in the following way:
+      !        seed: positive seed selected by the R wrapper
+      ! output:outputvec (integer*4 vector): input and n_eff sampled matrices, stored bitwise in the following way:
       !           if(k<=32) one row of a matrix is stored in one position (number) of four bytes, the first element
       !                     is bit 0, the second is bit 1, etc.
       !           if(32<k<=64) two positions are used per row: the frst 32 in position 1, the remainder in position 2,
@@ -21,37 +17,40 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
       !           not used bits are set to zero.
       !        ier: output error code
       !             ier = 0: O.K.
-      !                   1: n > nmax = 1024 = 2**10   !!!!!! changed to 2**12 in 0.8-3
-      !                   2: k > kmax = 64 = 2**6      !!!!!! changed to 2**7  in 0.8-3
-      !                   4: n_eff > n_effmax = 8191 = 2**13 - 1
+      !                   1: n outside 1..4096
+      !                   2: k outside 1..128
+      !                   4: n_eff outside 1..8191
       !                   8: burn_in < 0
       !                  16: step <= 0
       !                1-31: sums of the foregoing codes
       !                  32: input matrix contains values other than one or zero
       !                  64: the input matrix has a Guttman form
+      !                 128: invalid generator seed
       ! if tfixed and n.eq.k, the main diagonal is condidered as fixed.
       ! if tfixed and n!=k, the case is treated as a rectangular matrix without constraints
       ! the Markov chain transition matrix used is Q**step
+      implicit none
       integer,parameter :: logical1=selected_int_kind(1)                          !***new
-      integer(kind(1)), dimension(n*(k+31)/32*(n_eff+1)),intent(out)::outputvec   !***
       integer(kind(1)), intent(out)     :: ier                                    !***
       integer(kind(1)), intent(in)      :: n,k,burn_in,n_eff,step                 !***
+      integer(kind(1)), dimension(n*((k+31)/32)*(n_eff+1)),intent(out)::outputvec
       integer(kind(1)), dimension(n,k),intent(in) :: inputmat                     !***
-      integer(kind(1))                 :: seed                                    !***
+      integer(kind(1)), intent(in)      :: seed
       logical(kind(1)), intent(in)     :: tfixed                                  !***
 
-      character(len=10)               :: timevec
+      ! The sum of burn_in and n_eff can exceed a default integer.
+      integer,parameter :: counter_kind=selected_int_kind(10)
+      integer(counter_kind) :: n_tot,draw,move
 
       !integer(kind(1)),parameter       :: nmax=1024,kmax=64,n_effmax=8191  !!!!!! kmax changed to 2**7 nmax changed to 2**12   !***
       integer(kind(1)),parameter       :: nmax=4096,kmax=128,n_effmax=8191                          !***
       integer(kind(1)), allocatable    :: a(:),b(:),aold(:),bold(:),a_kol(:),b_kol(:),iwork(:)      !***
       integer(kind(1))                 :: i,j,m,kk2,kk3,it,krand,k2,k3,nhex,k2old,k3old,nhexold     !***
+      integer(kind(1))                 :: choices,choicesold
       integer(kind(1))                 :: x1,x2  ! x1 and x2 are reserved for the random generator  !***
       integer(kind(1))                 :: words_per_row, offset                                     !***
       integer(kind(1)),allocatable     :: hexmat(:,:),hexmatold(:,:)                                !***
 
-      real(kind(1.0))                    :: tijd                                                    !***
-                                                                                                    !***
       logical(logical1),parameter       :: t=.true.,f=.false.                                       !***
       logical(logical1),allocatable     :: t_in(:,:)                                                !***
       logical(logical1),dimension(3,3)  :: hexa,hexb                                                !***
@@ -60,13 +59,14 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
 
       data hexa/f,f,t,t,f,f,f,t,f/,hexb/f,t,f,f,f,t,t,f,f/
 
-      !check error codes 1, 2 4, 8 and 16
+      ! Check the arguments before allocating any work arrays.
       ier=0
       if(n.le.0 .or. n.gt.nmax)ier=ier+1
       if(k.le.0 .or. k.gt.kmax)ier=ier+2
       if(n_eff.le.0 .or. n_eff.gt.n_effmax)ier=ier+4
       if(burn_in.lt.0)ier=ier+8
       if(step.le.0)ier=ier+16
+      if(seed.le.0.or.seed.gt.2147483646)ier=ier+128
       if(ier.ne.0)return
 
       ! allocate the necessary arrays
@@ -77,6 +77,8 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
       allocate(twa(n),twb(n),tw(n),tng(kk2),tngold(kk2),col1(n),col2(n))
       allocate (iwork(n))
 
+      nhex=0
+      nhexold=0
       tfixnow=tfixed
       if(n.ne.k)tfixnow=.false.
       if(tfixnow)then
@@ -98,18 +100,7 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
       if(tfixnow) then
         forall (i=1:n) t_in(i,i)=f
       endif
-!      !select seed for random number generation
-!      if(seed.eq.0)then
-!        call date_and_time(TIME=timevec)
-!        read(timevec,'(f10.3)')tijd
-!        x1=tijd*1000.
-!        x1=0.
-!        x1=x1+536870911 ! =x1 + 2**29 - 1
-!        seed=x1
-!      else
-!        x1=abs(seed)
-!      endif
-      x1=abs(seed) ! added from upper else clause (to be removed if random seed enabled)
+      x1=seed
       x2=x1
       call rand1(x1)
       krand=1+mod(k,25)  ! KRAND selects a random generator (used in RAND_INTEGER42)
@@ -144,11 +135,11 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
       call pack_matrix(outputvec) ! offset is updated within the subroutine
 
       ! compute the total number of matrices to be computed
-      n_tot=burn_in+n_eff
+      n_tot=int(burn_in,counter_kind)+n_eff
       ! do the sampling
-      do i=1,n_tot
-        t_eff=i.gt.burn_in
-        do j=1,step  ! generate step matrices before computing the statistic
+      do draw=1,n_tot
+        t_eff=draw.gt.burn_in
+        do move=1,step  ! generate step matrices before computing the statistic
           call rand_integer42(it,k3,x1,x2,krand)
           !{*** from here to ***} only applies to alternating hexagons
           if(k3.gt.k2.and.it.eq.k3)then  ! there are restrictions on the main diagonal
@@ -164,17 +155,25 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
             tngold=tng
             ! make a new matrix by switching one alternating hexagon
             call rand_integer42(it,nhex,x1,x2,krand)
-            call make_matrix3(it)
-            call update_pairs3(hexmat(1,it),hexmat(2,it),hexmat(3,it))
-            call update_pairs3(hexmat(2,it),hexmat(1,it),hexmat(3,it))
-            call update_pairs3(hexmat(3,it),hexmat(1,it),hexmat(2,it))
+            call make_matrix3(hexmatold(:,it))
+            ! Each pair inside the triple also changes on the third row.
+            ! Skip one partner per column so each such pair is updated once.
+            call update_pairs(hexmat(1,it),hexmat(2,it))
+            call update_pairs(hexmat(2,it),hexmat(3,it))
+            call update_pairs(hexmat(3,it),hexmat(1,it))
             call hexagon
             k2=count(tng(1:kk2))
             k3=k2+1 ! there is at least one alternating hexagon, vz, the one that just changed into its complement
-            if(k3old.lt.k3) then ! check if process possibly remains in the same state (Metropolis-Hastings)
-              call rand_integer42(m,k3,x1,x2,krand)
-              if(m.gt.k3old)then ! process remains in the same state
-                call make_matrix3(it) ! this restores the matrix
+            ! A particular hexagon is proposed with probability 1/(k3*nhex).
+            ! At k <= 128 each vertex has at most 63*64 incoming/outgoing
+            ! arc pairs, so k3*nhex <= 8129*(128*63*64/3) fits in 32 bits.
+            choicesold=k3old*nhexold
+            choices=k3*nhex
+            if(choicesold.lt.choices)then
+              call rand_integer42(m,choices,x1,x2,krand)
+              if(m.gt.choicesold)then
+                ! Re-enumeration can put a different triple at position it.
+                call make_matrix3(hexmatold(:,it))
                 k3=k3old
                 k2=k2old
                 a=aold
@@ -350,13 +349,13 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
 
       end subroutine make_matrix
 
-      subroutine make_matrix3(it)
-        integer(kind(1)), intent(in)::it            !***
+      subroutine make_matrix3(vertices)
+        integer(kind(1)), intent(in)::vertices(3)
         integer(kind(1))            ::i,j,ii,jj     !***
         do i=1,2
-          ii=hexmat(i,it)
+          ii=vertices(i)
           do j=i+1,3
-            jj=hexmat(j,it)
+            jj=vertices(j)
             t_in(ii,jj)=.not.t_in(ii,jj)
             t_in(jj,ii)=.not.t_in(jj,ii)
           end do
@@ -400,25 +399,6 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
           tng(jt)=a(jt)*b(jt).gt.0
         end do
       end subroutine update_pairs
-
-      subroutine update_pairs3(i,j,l)
-        integer(kind(1)),intent(in) :: i,j,l     !***
-        integer(kind(1)):: jt,m                  !***
-        do m=1,i-1
-          if(m.eq.j)cycle
-          if(m.eq.l)cycle
-          jt=(i-1)*(i-2)/2+m
-          call findab(t_in(1:n,i),t_in(1:n,m),i,m,a(jt),b(jt))
-          tng(jt)=a(jt)*b(jt).gt.0
-        end do
-        do m=i+1,k
-          if(m.eq.j)cycle
-          if(m.eq.l)cycle
-          jt=(m-1)*(m-2)/2+i
-          call findab(t_in(1:n,m),t_in(1:n,i),m,i,a(jt),b(jt))
-          tng(jt)=a(jt)*b(jt).gt.0
-        end do
-      end subroutine update_pairs3
 
       subroutine hexagon
         logical(logical1),dimension(3,3):: c       !***
@@ -516,10 +496,10 @@ subroutine sampler(n,k,inputmat,tfixed,burn_in,n_eff,step,seed,outputvec,ier)
       end subroutine sampler
 
       subroutine unpack(vec,words_per_row,t_out,n,k)
-
-        integer(kind(1)) offset,words_per_row,n,k                !***
+        implicit none
+        integer(kind(1)) words_per_row,n,k
         integer(kind(1)),dimension(n*words_per_row)::vec         !***
-        integer(kind(1)) i,j,it,ib,ie,ioff                       !***
+        integer(kind(1)) i,j,it,ib,ie,ioff,iw                       !***
         ! matrix t_in is not needed
         !logical(logical1),dimension(n,k) :: t_in                !***
         integer(kind(1)),dimension(n,k) :: t_out                 !***

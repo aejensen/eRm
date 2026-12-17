@@ -12,6 +12,7 @@ stepwiseIt.eRm <- function(object, criterion = list("itemfit"), alpha = 0.05, ve
   if (!any(class(object) == "dRm")) stop("Stepwise elimination implemented for dichotomous Rasch models only!")
   #------- end sanity checks ------
 
+  res <- object
   X.new <- object$X
   K <- dim(X.new)[2]
   if (is.na(maxstep)) maxstep <- K
@@ -49,13 +50,13 @@ stepwiseIt.eRm <- function(object, criterion = list("itemfit"), alpha = 0.05, ve
     if (criterion[[1]] == "itemfit") {
       pres <- person.parameter(res)                        #person parameters
       it.res <- itemfit(pres)                              #compute itemfit
-      pvalvec <- 1-pchisq(it.res$i.fit, it.res$i.df)       #vector with pvalues
+      pvalvec <- pchisq(it.res$i.fit, it.res$i.df - 1L, lower.tail = FALSE)       #vector with pvalues
       pvalsig <- which(pvalvec < alpha)                    #significant p-values
 
       if (length(pvalsig) > 0) {
-        it.el[i] <- which(it.res$i.fit == max(it.res$i.fit))[1]
+        it.el[i] <- pvalsig[which.max(it.res$i.fit[pvalsig])]
         ie <- it.el[i]
-        itemfit.mat[i,] <- c(it.res$i.fit[ie], it.res$i.df[ie], pvalvec[ie])
+        itemfit.mat[i,] <- c(it.res$i.fit[ie], it.res$i.df[ie] - 1L, pvalvec[ie])
         if (verbose) cat("Eliminated item - Step ",i,": ",colnames(X.new)[it.el[i]],"\n", sep = "")
         el.names[i] <- colnames(X.new)[it.el[i]]
         X.new <- X.new[,-it.el[i]]
@@ -73,7 +74,7 @@ stepwiseIt.eRm <- function(object, criterion = list("itemfit"), alpha = 0.05, ve
       if (length(pvalsig) > 0) {
         elpos <- which(zvalvec == max(zvalvec))[1]       #exclude maximum z-value Waldtest
         wald.mat[i,] <- wald.res$coef.table[elpos,]
-        if (length(wald.res$it.ex) > 0) elpos <- elpos + sum(wald.res$it.ex <= elpos)  #if items couldn't computed in Waldtest
+        if (length(wald.res$it.ex) > 0) elpos <- setdiff(seq_len(ncol(X.new)), wald.res$it.ex)[elpos]  #if items couldn't computed in Waldtest
         it.el[i] <- elpos
         el.names[i] <- colnames(X.new)[it.el[i]]
         if (verbose) cat("Eliminated item - Step ",i,": ",el.names[i],"\n", sep = "")
@@ -89,7 +90,7 @@ stepwiseIt.eRm <- function(object, criterion = list("itemfit"), alpha = 0.05, ve
         wald.res <- Waldtest(res, splitcr = splitcr)        #compute Waldtest
         zvalvec <- abs(wald.res$coef.table[,1])             #absolute z-values
         elpos <- which(zvalvec == max(zvalvec))[1]       #exclude maximum z-value Waldtest
-        if (length(wald.res$it.ex) > 0) elpos <- elpos + sum(wald.res$it.ex <= elpos)  #if items couldn't computed in Waldtest
+        if (length(wald.res$it.ex) > 0) elpos <- setdiff(seq_len(ncol(X.new)), wald.res$it.ex)[elpos]  #if items couldn't computed in Waldtest
         it.el[i] <- elpos
         LR.mat[i,] <- c(lr.res$LR, lr.res$df, lr.res$pvalue)
         el.names[i] <- colnames(X.new)[it.el[i]]
@@ -129,7 +130,7 @@ stepwiseIt.eRm <- function(object, criterion = list("itemfit"), alpha = 0.05, ve
   }
   if (criterion[[1]] == "LRtest")
   {
-    if (i == maxstep) {
+    if (i == length(el.names)) {
       LR.mat <- rbind(LR.mat[!is.na(rowSums(LR.mat)),])
       rownames(LR.mat) <- paste("Step ",1:length(el.names),": ",el.names,sep = "")
     } else {
@@ -141,8 +142,9 @@ stepwiseIt.eRm <- function(object, criterion = list("itemfit"), alpha = 0.05, ve
     LR.mat <- NULL
   }
 
+  if (!identical(res$X, X.new)) res <- RM(X.new)
   result <- list(X = X.new, fit = res, it.elim = el.names, res.wald = wald.mat, res.itemfit = itemfit.mat,
-                res.LR = LR.mat, nsteps = i-1)
+                res.LR = LR.mat, nsteps = length(el.names))
   class(result) <- "step"
   result
 }

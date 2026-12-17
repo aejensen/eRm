@@ -13,8 +13,8 @@
   \item{persons}{Either a vector of person parameters or an integer indicating the number of persons (see details).}
   \item{items}{Either a vector of item parameters or an integer indicating the number of items (see details).}
   \item{discrim}{Standard deviation on the log scale.}
-  \item{seed}{A seed for the random number generated can be set.}
-  \item{cutpoint}{Either \code{"randomized"} for a randomized transformation of the model probability matrix into the model 0-1 matrix or an integer value between 0 and 1 (see details).}
+  \item{seed}{A seed set once before drawing parameters and responses.}
+  \item{cutpoint}{Either \code{"randomized"} for a randomized transformation of the model probability matrix into the model 0-1 matrix or a numeric value between 0 and 1 (see details).}
 }
 
 \details{%

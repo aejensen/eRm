@@ -20,6 +20,9 @@
 }
 \details{
 The \code{anova} method is quite flexible and, as long the used data are identical, every model except the \acronym{LLRA} can be tested against each other.
+The LR statistic is twice the difference in maximized conditional
+log likelihoods. If the restricted model has a materially higher
+likelihood, the comparison gives a warning and missing test results.
 Regardless of the order that models are specified, they will always be sorted by the number of parameters in decreasing order.
 If \eqn{\geq3}{>= 3} models are passed to the method, all models will be tested against the first model (i.e., the one with the largest amount of parameters).
 }

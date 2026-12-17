@@ -36,7 +36,7 @@ build_effdes <- function(nitems, mpoints, pplgrps, categos, groupvec){
   #columns with zeros (baseline group) are removed now
   rem.0 <- NA
   for(i in 1:dim(gr.bu)[2]) {rem.0[i] <- all(gr.bu[, i]==0)}
-  gr.bu.red <- gr.bu[, which(rem.0==0)]
+  gr.bu.red <- gr.bu[, which(rem.0==0), drop = FALSE]
   return(gr.bu.red)
 }
 

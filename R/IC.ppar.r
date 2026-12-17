@@ -1,30 +1,36 @@
+# Joint likelihood of the observed categories, excluding the rows
+# without a finite ML ability. Avoid reconstructing p(0) as 1-sum(p).
+joint_loglik <- function(object) {
+  beta <- item_betas(object)
+  theta <- object$theta.table[!object$theta.table$Interpolated, 1L]
+  x <- object$X.ex
+  sum(vapply(seq_along(beta), function(j) {
+    i <- which(!is.na(x[, j]))
+    if (!length(i)) return(0)
+    logp <- category_logprob(theta[i], beta[[j]])
+    sum(logp[cbind(seq_along(i), x[i, j] + 1L)])
+  }, numeric(1)))
+}
+
+# Score probabilities conditional on which items were administered.
+score_distribution <- function(object) {
+  X <- object$X
+  groups <- split(seq_len(nrow(X)), apply(is.na(X), 1L, paste0, collapse = ""))
+  r <- rowSums(X, na.rm = TRUE)
+  sizes <- lengths(item_betas(object))
+  ll <- k <- 0
+  for (i in groups) {
+    f <- as.numeric(table(r[i]))
+    ll <- ll + sum(f * log(f / length(i)))
+    # Scores 0 through the maximum, subject to one sum constraint.
+    k <- k + sum(sizes[!is.na(X[i[1L], ])])
+  }
+  list(loglik = ll, npar = k)
+}
+
 IC.ppar <- function(object)
 {
-#computes loglik, AIC, BIC, and cAIC  for JML, MML, CML
-#object of class ppar
-
-
-  #---------- full likelihood ----------
-  X <- object$X
-  if (length(object$pers.ex) > 0) X01 <- object$X01[-object$pers.ex,] else X01 <- object$X01
-  mt_vek <- apply(X,2,max,na.rm=TRUE)             #number of categories - 1 for each item
-  mt_ind <- rep(1:length(mt_vek),mt_vek)
-  mt_seq <- sequence(mt_vek)
-  gmemb <- object$gmemb
-
-  pmat <- pmat(object) 
-  pmat.l0 <- tapply(1:length(mt_ind),mt_ind, function(ind) { #expand pmat for 0-th category
-                             vec0 <- 1-rowSums(as.matrix(pmat[,ind]))     #prob for 0th category
-                             cbind(vec0,pmat[,ind])
-                            })
-  pmat0 <- matrix(unlist(pmat.l0),nrow=length(gmemb))        #X01 matrix 0th category included
-  X01.l0 <- tapply(1:length(mt_ind), mt_ind, function(ind) { #expand X01 for 0-th category
-                            vec0 <- 1-rowSums(as.matrix(X01[,ind]))     #prob for 0th category
-                            cbind(vec0,X01[,ind])
-                            })
-  X010 <- matrix(unlist(X01.l0),nrow=length(gmemb))          #X01 matrix 0th category included
-  loglik.full <- sum(log(na.exclude(pmat0[X010 == 1])))      #vector of "observed" solving probabilities
-
+  loglik.full <- joint_loglik(object)
   N.ex <- dim(object$X.ex)[1]                                #number of persons (excluded)
   npar.full <- (dim(object$W)[2])+sum(object$npar)           #number of item + person parameters
   AIC.full <- -2*loglik.full + 2*npar.full
@@ -34,9 +40,9 @@ IC.ppar <- function(object)
 
   #------------ MML -----------
   N <- dim(object$X)[1]
-  rv <- rowSums(object$X, na.rm = TRUE)                       #person raw scores
-  npar.mml <- (dim(object$W)[2])#+(length(table(rv)))
-  lmml <- sum(table(rv)*log(table(rv)/N))+object$loglik.cml   #MML likelihood
+  scores <- score_distribution(object)
+  npar.mml <- ncol(object$W) + scores$npar
+  lmml <- scores$loglik + object$loglik.cml
   AIC.mml <- -2*lmml + 2*npar.mml
   BIC.mml <- -2*lmml + log(N)*npar.mml
   cAIC.mml <- -2*lmml + log(N)*npar.mml + npar.mml

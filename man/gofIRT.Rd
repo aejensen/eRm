@@ -25,7 +25,11 @@
 }
 
 
-\details{So far this test statistics are implemented only for dichotomous models without NA's. The Hosmer-Lemeshow test is computed by splitting the response vector into percentiles, e.g. \code{groups.hl = 10} corresponds to decile splitting. 
+\details{So far this test statistics are implemented only for dichotomous models without NA's. The Hosmer-Lemeshow test is computed by splitting the response vector into percentiles, e.g. \code{groups.hl = 10} corresponds to decile splitting. Tied quantiles are combined. The reference
+degrees of freedom use the number of occupied groups minus two, with no
+p-value for fewer than three groups. The collapsed deviance subtracts fitted
+item and raw score parameters. The Rost test counts fitted score probabilities
+in addition to item parameters.
 }
 \value{
 The function \code{gofIRT} returns an object of class \code{gof} containing:
@@ -36,7 +40,7 @@ The function \code{gofIRT} returns an object of class \code{gof} containing:
   \item{AUC}{Area under ROC curve.}
   \item{Gini}{Gini coefficient.}
   \item{ROC}{FPR and TPR for different cutpoints.}
-  \item{opt.cut}{Optimal cutpoint determined by ROC analysis.}
+  \item{opt.cut}{Cutpoint minimizing the absolute difference between sensitivity and specificity, using the strict inequality in \code{predict}.}
   \item{predobj}{Prediction output from ROC analysis (\code{ROCR} package)}
 } 
 
