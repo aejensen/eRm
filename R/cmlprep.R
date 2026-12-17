@@ -1,6 +1,6 @@
 # W is stacked by time, then treatment group, then item/category.
 # Each observed (group, missingness pattern) needs its own score distribution.
-cmlprep <- function(X01, mt_vek, mpoints, Groups) {
+cmlprep <- function(X01, mt_vek, mpoints, Groups, group.max = NULL) {
     sizes <- rep(as.integer(mt_vek), mpoints)
     group <- rep_len(Groups, nrow(X01))
     design.group <- rep(rep(seq_len(max(group)), each = sum(mt_vek)), mpoints)
@@ -12,6 +12,8 @@ cmlprep <- function(X01, mt_vek, mpoints, Groups) {
     scores <- sequence(sizes)
     strata <- lapply(rows, function(i) {
         keep <- !is.na(X01[i[1L], ])
+        if (!is.null(group.max))
+            keep <- keep & scores <= group.max[group[i[1L]]]
         index <- which(design.group == group[i[1L]])[keep]
         x <- X01[i, keep, drop = FALSE]
         r <- drop(x %*% scores[keep])
@@ -21,7 +23,7 @@ cmlprep <- function(X01, mt_vek, mpoints, Groups) {
         if (!any(informative)) return(NULL)
         x <- x[informative, , drop = FALSE]
         freq <- tabulate(1L + r[informative], nbins = length(index) + 1L)
-        list(index = index, sizes = sizes[unique(item[keep])],
+        list(index = index, sizes = as.integer(table(item[keep])),
              counts = as.double(freq), observed = colSums(x))
     })
     strata <- Filter(Negate(is.null), strata)

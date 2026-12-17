@@ -2,10 +2,12 @@
 function(X, W, mpoints = 1, groupvec = 1, se = TRUE, sum0 = TRUE, etaStart)
 {
 
-#-------------------main programm-------------------
+    lpcm_fit(X, W, mpoints, groupvec, se, sum0, etaStart, match.call())
+}
 
+lpcm_fit <- function(X, W, mpoints, groupvec, se, sum0, etaStart, call,
+                     group.max = NULL) {
 model <- "LPCM"
-call<-match.call()
 
 if (missing(W)) W <- NA
 else W <- as.matrix(W)
@@ -17,7 +19,7 @@ XWcheck <- datcheck(X,W,mpoints,groupvec,model)                              #in
 groupvec <- XWcheck$groupvec
 X <- XWcheck$X
 
-lres <- likLR(X,W,mpoints,groupvec,model,st.err=se,sum0,etaStart)
+lres <- likLR(X,W,mpoints,groupvec,model,st.err=se,sum0,etaStart,group.max)
 parest <- lres$parest                             #full groups for parameter estimation
 
 loglik <- -parest$minimum                         #log-likelihood value

@@ -9,14 +9,14 @@ if (is.null(colnames(W))) {                             #eta labels
     names(etapar) <- colnames(W)
   }
 
-if(model=="RM"){                                                              #  new labelling of
+if(model=="RM" && length(etapar) == ncol(X)-1L){                                                              #  new labelling of
     if (!is.null(colnames(X)))                                                #  eta parameters for
        names(etapar) <- colnames(X)[2:ncol(X)]                                #  RM, RSM, PCM
     else                                                                      #  rh, 25-03-2010
        names(etapar) <- paste("I",2:ncol(X),sep="")                           #
 }                                                                             #  gives estimated
                                                                               #  item (RM)
-if(model=="RSM"){                                                             #  item + category (RSM)
+if(model=="RSM" && length(etapar) == ncol(X)+max(X, na.rm=TRUE)-2L){                                                             #  item + category (RSM)
     if (!is.null(colnames(X))) {                                              #  item x category (PCM)
        names(etapar)[1:(ncol(X)-1)] <- colnames(X)[2:ncol(X)]                 #  parameters
     } else {                                                                  #
@@ -28,8 +28,8 @@ if(model=="RSM"){                                                             # 
 }                                                                             #
                                                                               #
                                                                               #
-if(model=="PCM"){                                                             #
-    indmt <- apply(X,2,max,na.rm=TRUE)   # number of categories               #
+if(model=="PCM" && length(etapar) == ncol(X01)-1L){                                                             #
+    indmt <- item_maxima(X, model, mpoints)   # number of categories               #
     catnames <- sequence(indmt)                                               #
                                                                               #
     if (!is.null(colnames(X))) {                                              #
@@ -46,15 +46,15 @@ if (mpoints == 1) {                                     #no mpoints labels
   if ((model=="RM") || (model=="LLTM")) {               #no category labels
     betanames <- paste("beta",colnames(X))
   } else {
-    indmt <- apply(X,2,max,na.rm=TRUE)
+    indmt <- item_maxima(X, model, mpoints)
     catnames <- sequence(indmt)
     itnames <- rep(colnames(X),indmt)
     betanames <- paste("beta",paste(itnames,catnames,sep=".c"))
   }
 
 } else {                                                                 #repeated measurement models
-  indmt0 <- apply(X,2,max,na.rm=TRUE)
-  indmt <- rep(apply(X,2,max,na.rm=TRUE),ngroups)
+  indmt0 <- item_maxima(X, model, mpoints)
+  indmt <- rep(indmt0,ngroups)
   catnames <- sequence(indmt)                                            #category names
   if (substr(colnames(X)[1],1,2)=="I1") {                                #if item names specified by user
     itemind <- rep(paste("I",1:(dim(X)[2]/mpoints),sep=""),mpoints)      #item labels

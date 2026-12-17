@@ -1,4 +1,4 @@
-likLR <- function(X, W, mpoints, Groups, model, st.err, sum0, etaStart){
+likLR <- function(X, W, mpoints, Groups, model, st.err, sum0, etaStart, group.max = NULL){
 
   #data preparation, design matrix generation for various models
   if (model=="RM") { Xprep <- datprep_RM(X,W,sum0)
@@ -9,7 +9,7 @@ likLR <- function(X, W, mpoints, Groups, model, st.err, sum0, etaStart){
   } else if (model=="LPCM")  {Xprep <- datprep_LPCM(X,W,mpoints,Groups,sum0)
   }
 
-  if (any(is.na(etaStart))) etaStart <- rep(0,dim(Xprep$W)[2])       #check starting vector
+  if (length(etaStart) == 1L && is.na(etaStart)) etaStart <- rep(0,dim(Xprep$W)[2])       #check starting vector
   if (length(etaStart) != dim(Xprep$W)[2]) stop("Vector with starting values does not match number of parameters!") 
   ng <- max(Groups)
   if ((dim(Xprep$W)[1]) != ((dim(Xprep$X01)[2])*ng)) stop("Mismatch between number of rows (beta's) in W and number of items (categories) in X!")
@@ -17,7 +17,7 @@ likLR <- function(X, W, mpoints, Groups, model, st.err, sum0, etaStart){
 
   if (any(!is.finite(etaStart)) || any(!is.finite(Xprep$W)))
       stop("Starting values and design matrix must be finite")
-  strata <- cmlprep(Xprep$X01, Xprep$mt_vek, mpoints, Groups)
+  strata <- cmlprep(Xprep$X01, Xprep$mt_vek, mpoints, Groups, group.max)
   parest <- fitcml(strata, Xprep$W, st.err, etaStart)
 
   W1 <- Xprep$W

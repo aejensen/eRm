@@ -3,6 +3,15 @@ datcheck <- function(X, W, mpoints, groupvec, model){
     X <- as.matrix(X)   # X as data frame allowed
   }                  
 
+  if (!is.matrix(X) || !(is.numeric(X) || is.logical(X)) ||
+      any(!is.finite(X[!is.na(X)])) || any(X != trunc(X), na.rm = TRUE))
+      stop("Responses must be finite integer scores or missing")
+  if (!is.numeric(mpoints) || length(mpoints) != 1L || !is.finite(mpoints) ||
+      mpoints < 1L || mpoints != trunc(mpoints) || ncol(X) %% mpoints != 0L)
+      stop("mpoints must divide the number of columns")
+  if (!is.numeric(groupvec) || !length(groupvec) || any(!is.finite(groupvec)) ||
+      any(groupvec != trunc(groupvec))) stop("Invalid group sequence")
+
   if(is.null(colnames(X))){                                 #determine item names
     if(mpoints > 1){
       mpind <- paste("t",rep(1:mpoints,each=(ncol(X)/mpoints),1),sep="") #time points
@@ -60,9 +69,9 @@ datcheck <- function(X, W, mpoints, groupvec, model){
 
   ri <- apply(X,2,sum,na.rm=TRUE)                                     #item raw scores
   n.NA <- colSums(apply(X,2,is.na))                                   #number of NA's per column
-  maxri <- (dim(X)[1]*(apply(X,2,max,na.rm=TRUE)))-n.NA               #maximum item raw scores with NA
+  maxri <- (nrow(X) - n.NA) * apply(X, 2, max, na.rm = TRUE)               #maximum item raw scores with NA
   TFcol <- ((ri==maxri) | (ri==0))
-  X.n <- X[,!TFcol]                                                   #new matrix with excluded items
+  X.n <- X[, !TFcol, drop = FALSE]                                                   #new matrix with excluded items
   item.ex <- (seq_len(ncol(X)))[TFcol]                                     #excluded items
   if(length(item.ex) > 0) {
     if(mpoints == 1){
@@ -84,10 +93,13 @@ datcheck <- function(X, W, mpoints, groupvec, model){
     }
   }
 
+  if (ncol(X.n) < 2L || any(rowSums(!is.na(X.n)) < 2L))
+      stop("At least two observed items are required after exclusions")
+
   if ((model=="PCM") || (model=="LPCM")) {                         #check if there are missing categories for PCM (for RSM doesn't matter)
     tablist <- apply(X,2,function(x) list(as.vector(table(x))))
     tablen <- sapply(tablist,function(x) length(x[[1]]))
-    xmax <- apply(X,2,max)+1
+    xmax <- apply(X,2,max,na.rm=TRUE)+1
     indwrong <- which(tablen != xmax)
     if(length(indwrong) > 0){
       warning(paste0(
@@ -104,7 +116,7 @@ datcheck <- function(X, W, mpoints, groupvec, model){
 
 #-------------------------- ill conditioned for RM and LLTM --------------
   if ((model=="RM") || (model=="LLTM")) {
-    if (length(table(X.n)) != 2L) stop("Dichotomous data matrix required!")
+    if (any(X.n != 0 & X.n != 1, na.rm = TRUE)) stop("Dichotomous data matrix required!")
     k.t   <- dim(X.n)[2L]/mpoints                                    #check for each mpoint separately
     t.ind <- rep(seq_len(mpoints), 1L, each=k.t)
     X.nlv <- split(t(X.n),t.ind)                                  #split X due to mpoints
